@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>비데클린 - 기사용</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#F5F5F3;color:#1a1a1a;font-size:14px}
+.app{max-width:480px;margin:0 auto;min-height:100vh;background:#fff}
+.header{background:#185FA5;padding:16px 20px;display:flex;align-items:center;gap:10px}
+.header span{font-size:16px;font-weight:600;color:#fff}
+.content{padding:16px 20px}
+.profile{background:#E6F1FB;border-radius:14px;padding:14px 16px;margin-bottom:12px;display:flex;align-items:center;gap:12px}
+.avatar{width:40px;height:40px;border-radius:50%;background:#185FA5;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#fff;flex-shrink:0}
+.card{background:#fff;border:1px solid rgba(0,0,0,0.08);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.steps{display:flex;gap:6px;margin-bottom:16px}
+.step{flex:1;padding:8px 2px;border-radius:10px;border:1px solid rgba(0,0,0,0.08);text-align:center;font-size:11px;color:#666;background:#F5F5F3;cursor:pointer}
+.step.done{background:#EAF3DE;border-color:#97C459;color:#27500A}
+.step.active{background:#E6F1FB;border-color:#378ADD;color:#185FA5;font-weight:600}
+.photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.photo-slot{aspect-ratio:1;border-radius:10px;border:2px dashed #ccc;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#F5F5F3;position:relative;overflow:hidden}
+.photo-slot.filled{border-style:solid;border-color:#97C459;background:#EAF3DE}
+.photo-slot img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;border-radius:8px}
+.photo-input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+textarea{width:100%;min-height:70px;padding:10px;border:1px solid #ddd;border-radius:10px;font-size:13px;color:#1a1a1a;background:#fff;font-family:inherit;margin-bottom:10px;resize:vertical}
+input[type=text]{width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:10px;font-size:13px;color:#1a1a1a;background:#fff;font-family:inherit;margin-bottom:8px}
+.btn{display:block;width:100%;padding:13px;border:none;border-radius:10px;font-size:14px;font-weight:600;text-align:center;cursor:pointer}
+.btn-primary{background:#185FA5;color:#fff}
+.btn-success{background:#27500A;color:#C0DD97}
+.btn-secondary{background:#F5F5F3;color:#666;border:1px solid #ddd}
+.btn-row{display:flex;gap:8px}
+.btn-row .btn-secondary{flex:0 0 72px}
+.btn-row .btn-primary,.btn-row .btn-success{flex:1}
+.parts-wrap{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.parts-wrap label{font-size:13px;display:flex;align-items:center;gap:4px;cursor:pointer}
+.banner{background:#E6F1FB;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12px;color:#185FA5;line-height:1.6}
+.section{display:none}.section.active{display:block}
+.progress-wrap{margin-bottom:12px}
+.progress-bar{width:100%;height:6px;background:#eee;border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:#185FA5;border-radius:3px;transition:width .3s;width:0%}
+.progress-txt{font-size:11px;color:#666;margin-top:4px;text-align:center}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:11px 20px;border-radius:20px;font-size:13px;font-weight:500;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;z-index:200}
+.toast.show{opacity:1}
+.setting-page{display:none}.setting-page.active{display:block}
+.back-btn{background:none;border:none;color:#fff;font-size:14px;cursor:pointer;padding:0}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div style="font-size:20px">🚿</div>
+    <span id="header-title">비데클린 서비스</span>
+    <button class="back-btn" id="btn-setting-go" style="margin-left:auto">⚙️</button>
+  </div>
+
+  <!-- 메인 화면 -->
+  <div id="main-screen">
+    <div class="content">
+      <div class="profile">
+        <div class="avatar" id="tech-avatar">기사</div>
+        <div>
+          <div style="font-size:15px;font-weight:600" id="tech-name-display">기사님</div>
+          <div style="font-size:12px;color:#185FA5" id="tech-addr">설정에서 정보를 입력해주세요 →</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:14px;font-weight:600;margin-bottom:2px" id="job-title">현장 주소</div>
+        <div style="font-size:12px;color:#666;margin-bottom:14px" id="job-client">고객사</div>
+
+        <div class="steps">
+          <div class="step active" id="step0">① 서비스 전</div>
+          <div class="step" id="step1">② 서비스 중</div>
+          <div class="step" id="step2">③ 서비스 후</div>
+        </div>
+
+        <!-- 서비스 전 -->
+        <div class="section active" id="sc0">
+          <p style="font-size:12px;color:#666;margin-bottom:10px">서비스 전 상태 사진을 촬영해 주세요</p>
+          <div class="photo-grid">
+            <div class="photo-slot" id="ps0_0"><input class="photo-input" type="file" accept="image/*" capture="environment" id="fi0_0"><div style="font-size:22px">📷</div><div style="font-size:10px;color:#666">전면</div></div>
+            <div class="photo-slot" id="ps0_1"><input class="photo-input" type="file" accept="image/*" capture="environment" id="fi0_1"><div style="font-size:22px">📷</div><div style="font-size:10px;color:#666">측면</div></div>
+            <div class="photo-slot" id="ps0_2"><input class="photo-input" type="file" accept="image/*" capture="environment" id="fi0_2"><div style="font-size:22px">📷</div><div style="font-size:10px;color:#666">노즐</div></div>
+          </div>
+          <textarea id="memo0" placeholder="서비스 전 특이사항"></textarea>
+          <button class="btn btn-primary" id="btn-next0">다음 단계 →</button>
+        </div>
+
+        <!-- 서비스 중 -->
+        <div class="section" id="sc1">
+          <p style="font-size:12px;color:#666;margin-bottom:10px">서비스 중 작업 사진을 촬영해 주세요</p>
+          <div class="photo-grid">
+            <div class="photo-slot" id="ps1_0"><input class="photo-input" type="file" accept="image/*" capture="environment" id="fi1_0"><div style="font-size:22px">📷</div><div style="font-size:10px;color:#666">분해</div></div>
+            <div class="photo-slot" id="ps1_1"><input class="photo-input" type="file" accept="image/*" capture="environment" id="fi1_1"><div style="font-size:22px">📷</div><div style="font-size:10px;color:#666">세척</div></div>
+            <div class="photo-slot" id="ps1_2"><input class="photo-input" type="file" accept="image/*" capture="environment" id="fi1_2"><div style="font-size:22px">📷</div><div style="font-size:10px;color:#666">교체부품</div></div>
+          </div>
+          <textarea id="memo1" placeholder="작업 내용"></textarea>
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="btn-prev1">← 이전</button>
+            <button class="btn btn-primary" id="btn-next1">다음 단계 →</button>
+          </div>
+        </div>
+
+        <!-- 서비스 후 -->
+        <div class="section" id="sc2">
+          <p style="font-size:12px;color:#666;margin-bottom:10px">서비스 완료 후 최종 사진을 촬영해 주세요</p>
+          <div class="photo-grid">
+            <div class="photo-slot" id="ps2_0"><input class="photo-input" type="file" accept="image/*" capture="environment" id="fi2_0"><div style="font-size:22px">📷</div><div style="font-size:10px;color:#666">완료</div></div>
+            <div class="photo-slot" id="ps2_1"><input class="photo-input" type="file" accept="image/*" capture="environment" id="fi2_1"><div style="font-size:22px">📷</div><div style="font-size:10px;color:#666">측면</div></div>
+            <div class="photo-slot" id="ps2_2"><input class="photo-input" type="file" accept="image/*" capture="environment" id="fi2_2"><div style="font-size:22px">📷</div><div style="font-size:10px;color:#666">확인서</div></div>
+          </div>
+          <textarea id="memo2" placeholder="최종 처리 내용 및 특이사항"></textarea>
+          <div style="margin-bottom:12px">
+            <div style="font-size:12px;color:#666;margin-bottom:6px">교체 부품</div>
+            <div class="parts-wrap">
+              <label><input type="checkbox" value="노즐" id="p-nozzle"> 노즐</label>
+              <label><input type="checkbox" value="필터" id="p-filter"> 필터</label>
+              <label><input type="checkbox" value="시트" id="p-seat"> 시트</label>
+              <label><input type="checkbox" value="워터펌프" id="p-pump"> 워터펌프</label>
+              <label><input type="checkbox" value="없음" id="p-none" checked> 없음</label>
+            </div>
+          </div>
+          <div class="progress-wrap" id="progress-wrap" style="display:none">
+            <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+            <div class="progress-txt" id="progress-txt">전송 중...</div>
+          </div>
+          <div class="banner">📷 사진 → 구글 드라이브 자동 저장<br>📱 관리자에게 카카오 알림톡 발송</div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="btn-prev2">← 이전</button>
+            <button class="btn btn-success" id="btn-submit">✓ 서비스 완료 보고</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 설정 화면 -->
+  <div id="setting-screen" style="display:none">
+    <div class="content" style="padding-top:20px">
+      <div class="card">
+        <div style="font-size:14px;font-weight:600;margin-bottom:12px">내 정보 설정</div>
+        <div style="font-size:12px;color:#666;margin-bottom:4px">이름</div>
+        <input type="text" id="s-name" placeholder="예: 김기사">
+        <div style="font-size:12px;color:#666;margin-bottom:4px">전화번호</div>
+        <input type="text" id="s-phone" placeholder="예: 01012345678">
+        <div style="font-size:12px;color:#666;margin-bottom:4px">고객사</div>
+        <input type="text" id="s-client" placeholder="예: ㈜테크컴퍼니">
+        <div style="font-size:12px;color:#666;margin-bottom:4px">현장 주소</div>
+        <input type="text" id="s-address" placeholder="예: 강남구 역삼동 123-45">
+        <button class="btn btn-primary" id="btn-save" style="margin-top:4px">저장하고 돌아가기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var GAS_URL = 'https://script.google.com/macros/s/AKfycbwj6ULtcY2Q7xClslsJDQC5OVyun-VGjCBToHjErUAiboNLKtEQ86jsPU4Hgg2bN79G/exec';
+var settings = {};
+var photoData = {0:{},1:{},2:{}};
+
+try { settings = JSON.parse(localStorage.getItem('bidet_tech') || '{}'); } catch(e) {}
+
+document.addEventListener('DOMContentLoaded', function() {
+  loadSettings();
+  bindAll();
+});
+
+function loadSettings() {
+  if (settings.techName) document.getElementById('s-name').value = settings.techName;
+  if (settings.techPhone) document.getElementById('s-phone').value = settings.techPhone;
+  if (settings.clientName) document.getElementById('s-client').value = settings.clientName;
+  if (settings.address) document.getElementById('s-address').value = settings.address;
+  updateDisplay();
+}
+
+function updateDisplay() {
+  var name = settings.techName || '기사';
+  document.getElementById('tech-name-display').textContent = name + '님';
+  document.getElementById('tech-avatar').textContent = name.substring(0,2);
+  document.getElementById('job-title').textContent = settings.address || '⚙️ 설정에서 주소를 입력해주세요';
+  document.getElementById('job-client').textContent = settings.clientName || '고객사를 입력해주세요';
+  document.getElementById('tech-addr').textContent = settings.address ? settings.address : '설정에서 정보를 입력해주세요 →';
+}
+
+function bindAll() {
+  document.getElementById('btn-setting-go').addEventListener('click', function() {
+    document.getElementById('main-screen').style.display = 'none';
+    document.getElementById('setting-screen').style.display = 'block';
+  });
+  document.getElementById('btn-save').addEventListener('click', function() {
+    settings = {
+      techName: document.getElementById('s-name').value,
+      techPhone: document.getElementById('s-phone').value,
+      clientName: document.getElementById('s-client').value,
+      address: document.getElementById('s-address').value
+    };
+    try { localStorage.setItem('bidet_tech', JSON.stringify(settings)); } catch(e) {}
+    updateDisplay();
+    document.getElementById('main-screen').style.display = 'block';
+    document.getElementById('setting-screen').style.display = 'none';
+    showToast('✓ 저장됐어요');
+  });
+
+  document.getElementById('btn-next0').addEventListener('click', function() { goStep(1); });
+  document.getElementById('btn-prev1').addEventListener('click', function() { goStep(0); });
+  document.getElementById('btn-next1').addEventListener('click', function() { goStep(2); });
+  document.getElementById('btn-prev2').addEventListener('click', function() { goStep(1); });
+  document.getElementById('btn-submit').addEventListener('click', function() { submitReport(); });
+
+  document.getElementById('step0').addEventListener('click', function() { goStep(0); });
+  document.getElementById('step1').addEventListener('click', function() { goStep(1); });
+  document.getElementById('step2').addEventListener('click', function() { goStep(2); });
+
+  for (var s = 0; s < 3; s++) {
+    for (var i = 0; i < 3; i++) {
+      (function(ss, ii) {
+        var el = document.getElementById('fi' + ss + '_' + ii);
+        if (el) el.addEventListener('change', function(e) { loadPhoto(e, ss, ii); });
+      })(s, i);
+    }
+  }
+}
+
+function goStep(n) {
+  ['sc0','sc1','sc2'].forEach(function(id, i) {
+    var el = document.getElementById(id);
+    el.className = 'section' + (i === n ? ' active' : '');
+  });
+  ['step0','step1','step2'].forEach(function(id, i) {
+    document.getElementById(id).className = 'step' + (i < n ? ' done' : i === n ? ' active' : '');
+  });
+}
+
+function loadPhoto(e, s, i) {
+  var file = e.target.files[0]; if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    var img = new Image();
+    img.onload = function() {
+      var canvas = document.createElement('canvas');
+      var MAX = 1024, w = img.width, h = img.height;
+      if (w > MAX) { h = Math.round(h*MAX/w); w = MAX; }
+      if (h > MAX) { w = Math.round(w*MAX/h); h = MAX; }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      var compressed = canvas.toDataURL('image/jpeg', 0.8);
+      photoData[s][i] = compressed;
+      var slot = document.getElementById('ps'+s+'_'+i);
+      slot.className = 'photo-slot filled';
+      slot.innerHTML = '<img src="'+compressed+'" alt="photo"><input class="photo-input" type="file" accept="image/*" capture="environment" id="fi'+s+'_'+i+'">';
+      document.getElementById('fi'+s+'_'+i).addEventListener('change', function(ev) { loadPhoto(ev, s, i); });
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function uploadPhoto(photo, label, folderName) {
+  return fetch(GAS_URL, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({action:'uploadPhoto', photo:photo, label:label, folderName:folderName})
+  }).then(function(r) { return r.json(); }).then(function(d) { return d.url||''; }).catch(function() { return ''; });
+}
+
+function submitReport() {
+  if (!settings.techName) {
+    showToast('⚙️ 먼저 이름을 설정해주세요');
+    document.getElementById('main-screen').style.display = 'none';
+    document.getElementById('setting-screen').style.display = 'block';
+    return;
+  }
+  var btn = document.getElementById('btn-submit');
+  btn.disabled = true; btn.textContent = '전송 중...';
+  document.getElementById('progress-wrap').style.display = 'block';
+
+  var setP = function(p, t) {
+    document.getElementById('progress-fill').style.width = p+'%';
+    document.getElementById('progress-txt').textContent = t;
+  };
+
+  var parts = [];
+  ['p-nozzle','p-filter','p-seat','p-pump','p-none'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el && el.checked) parts.push(el.value);
+  });
+
+  var folderName = settings.techName+'_'+settings.address+'_'+new Date().toLocaleDateString('ko-KR');
+  var labels = ['서비스전','서비스중','서비스후'];
+  var allPhotos = [
+    photoData[0][0]||photoData[0][1]||photoData[0][2]||null,
+    photoData[1][0]||photoData[1][1]||photoData[1][2]||null,
+    photoData[2][0]||photoData[2][1]||photoData[2][2]||null
+  ];
+  var photoUrls = ['','',''];
+
+  setP(10, '준비 중...');
+
+  var chain = Promise.resolve();
+  [0,1,2].forEach(function(i) {
+    chain = chain.then(function() {
+      if (allPhotos[i]) {
+        setP(10+i*25, '사진 '+(i+1)+'/3 업로드 중...');
+        return uploadPhoto(allPhotos[i], labels[i], folderName).then(function(url) { photoUrls[i] = url; });
+      }
+    });
+  });
+
+  chain.then(function() {
+    setP(85, '보고 전송 중...');
+    var now = new Date();
+    return fetch(GAS_URL, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        action:'submit',
+        techName:settings.techName, techPhone:settings.techPhone||'',
+        clientName:settings.clientName||'', address:settings.address||'',
+        parts:parts.join(', '),
+        time:now.getHours()+':'+String(now.getMinutes()).padStart(2,'0'),
+        memo0:document.getElementById('memo0').value||'(없음)',
+        memo1:document.getElementById('memo1').value||'(없음)',
+        memo2:document.getElementById('memo2').value||'(없음)',
+        photo0:photoUrls[0], photo1:photoUrls[1], photo2:photoUrls[2]
+      })
+    });
+  }).then(function() {
+    setP(100, '완료!');
+    showToast('✓ 보고 완료! 관리자 알림톡 발송됨 📱');
+    setTimeout(function() {
+      btn.disabled = false; btn.textContent = '✓ 서비스 완료 보고';
+      document.getElementById('progress-wrap').style.display = 'none';
+      photoData = {0:{},1:{},2:{}};
+      document.getElementById('memo0').value = '';
+      document.getElementById('memo1').value = '';
+      document.getElementById('memo2').value = '';
+      goStep(0);
+    }, 1500);
+  }).catch(function() {
+    showToast('⚠️ 전송 실패. 인터넷 연결을 확인해주세요.');
+    btn.disabled = false; btn.textContent = '✓ 서비스 완료 보고';
+    document.getElementById('progress-wrap').style.display = 'none';
+  });
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 3000);
+}
+</script>
+</body>
+</html>

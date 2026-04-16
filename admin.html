@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>비데클린 - 관리자</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#F5F5F3;color:#1a1a1a;font-size:14px}
+.app{max-width:480px;margin:0 auto;min-height:100vh;background:#fff}
+.header{background:#27500A;padding:16px 20px;display:flex;align-items:center;gap:10px}
+.header span{font-size:16px;font-weight:600;color:#fff}
+.content{padding:16px 20px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.stat{background:#F5F5F3;border-radius:10px;padding:12px 8px;text-align:center}
+.stat-num{font-size:22px;font-weight:700}
+.stat-label{font-size:11px;color:#666;margin-top:2px}
+.filters{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.fbtn{padding:6px 12px;border:1px solid #ddd;border-radius:20px;background:#fff;font-size:12px;color:#666;cursor:pointer}
+.fbtn.on{background:#E6F1FB;border-color:#378ADD;color:#185FA5;font-weight:600}
+.rcard{background:#fff;border:1px solid rgba(0,0,0,0.08);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.badge{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.bp{background:#FAEEDA;color:#854F0B}
+.ba{background:#EAF3DE;color:#27500A}
+.br{background:#FCEBEB;color:#A32D2D}
+.thumbs{display:flex;gap:6px;margin:8px 0}
+.thumb{width:60px;height:60px;border-radius:10px;object-fit:cover;border:1px solid rgba(0,0,0,0.08);cursor:pointer}
+.thumb-empty{width:60px;height:60px;border-radius:10px;background:#F5F5F3;border:1px dashed #ccc;display:flex;align-items:center;justify-content:center;font-size:10px;color:#999}
+.acts{display:flex;gap:6px;margin-top:10px}
+.abtn{flex:1;padding:10px 8px;border-radius:10px;font-size:13px;font-weight:600;border:1px solid;text-align:center;cursor:pointer}
+.aa{background:#EAF3DE;color:#27500A;border-color:#97C459}
+.ar{background:#FCEBEB;color:#A32D2D;border-color:#F09595}
+.ad{background:#F5F5F3;color:#666;border-color:#ddd}
+.loading{text-align:center;padding:2rem;color:#666;font-size:13px}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;align-items:flex-end;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:20px 20px 0 0;padding:20px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto}
+.modal-handle{width:36px;height:4px;background:#ddd;border-radius:2px;margin:0 auto 16px}
+.drow{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(0,0,0,0.06);font-size:13px}
+.drow:last-child{border:none}
+.dk{color:#666}.dv{font-weight:600}
+.mphotos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.mphoto{aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid rgba(0,0,0,0.08);background:#F5F5F3;display:flex;align-items:center;justify-content:center}
+.mphoto img{width:100%;height:100%;object-fit:cover}
+.mmemo{font-size:13px;background:#F5F5F3;padding:10px;border-radius:10px;line-height:1.7;margin-bottom:14px}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:11px 20px;border-radius:20px;font-size:13px;font-weight:500;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;z-index:200}
+.toast.show{opacity:1}
+.refresh-btn{margin-left:auto;background:rgba(255,255,255,0.2);border:none;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div style="font-size:20px">🏢</div>
+    <span>비데클린 관리자</span>
+    <button class="refresh-btn" id="btn-refresh">🔄 새로고침</button>
+  </div>
+
+  <div class="content">
+    <div class="stats">
+      <div class="stat"><div class="stat-num" id="cnt-total">-</div><div class="stat-label">전체</div></div>
+      <div class="stat"><div class="stat-num" style="color:#854F0B" id="cnt-pending">-</div><div class="stat-label">대기</div></div>
+      <div class="stat"><div class="stat-num" style="color:#27500A" id="cnt-approved">-</div><div class="stat-label">승인</div></div>
+      <div class="stat"><div class="stat-num" style="color:#A32D2D" id="cnt-rejected">-</div><div class="stat-label">반려</div></div>
+    </div>
+    <div class="filters">
+      <button class="fbtn on" id="fb-all">전체</button>
+      <button class="fbtn" id="fb-pending">대기</button>
+      <button class="fbtn" id="fb-approved">승인</button>
+      <button class="fbtn" id="fb-rejected">반려</button>
+    </div>
+    <div id="reports-list"><div class="loading">🔄 불러오는 중...</div></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="detail-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div style="font-size:15px;font-weight:700;margin-bottom:14px">서비스 상세 내역</div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var GAS_URL = 'https://script.google.com/macros/s/AKfycbwj6ULtcY2Q7xClslsJDQC5OVyun-VGjCBToHjErUAiboNLKtEQ86jsPU4Hgg2bN79G/exec';
+var allReports = [];
+var currentFilter = 'all';
+
+document.addEventListener('DOMContentLoaded', function() {
+  loadReports();
+  document.getElementById('btn-refresh').addEventListener('click', loadReports);
+  document.getElementById('fb-all').addEventListener('click', function() { setFilter('all'); });
+  document.getElementById('fb-pending').addEventListener('click', function() { setFilter('대기'); });
+  document.getElementById('fb-approved').addEventListener('click', function() { setFilter('승인'); });
+  document.getElementById('fb-rejected').addEventListener('click', function() { setFilter('반려'); });
+  document.getElementById('detail-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+});
+
+function loadReports() {
+  document.getElementById('reports-list').innerHTML = '<div class="loading">🔄 불러오는 중...</div>';
+  fetch(GAS_URL + '?action=getReports')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      allReports = Array.isArray(data) ? data.reverse() : [];
+      renderReports();
+      updateStats();
+    })
+    .catch(function() {
+      document.getElementById('reports-list').innerHTML = '<div class="loading">⚠️ 불러오기 실패<br>새로고침 버튼을 눌러주세요</div>';
+    });
+}
+
+function setFilter(f) {
+  currentFilter = f;
+  ['all','pending','approved','rejected'].forEach(function(id) {
+    document.getElementById('fb-'+id).classList.remove('on');
+  });
+  var map = {all:'fb-all','대기':'fb-pending','승인':'fb-approved','반려':'fb-rejected'};
+  document.getElementById(map[f] || 'fb-all').classList.add('on');
+  renderReports();
+}
+
+function renderReports() {
+  var list = document.getElementById('reports-list');
+  var filtered = currentFilter === 'all' ? allReports : allReports.filter(function(r) { return r['상태'] === currentFilter; });
+  if (!filtered.length) { list.innerHTML = '<div class="loading">해당 건이 없습니다</div>'; return; }
+
+  var html = '';
+  filtered.forEach(function(r, idx) {
+    var status = r['상태'] || '대기';
+    var bc = status==='대기'?'bp':status==='승인'?'ba':'br';
+    var photos = [r['사진1'],r['사진2'],r['사진3']].map(function(p, i) {
+      return p
+        ? '<a href="'+p+'" target="_blank"><img class="thumb" src="'+p+'" alt="사진" onerror="this.style.display=\'none\'"></a>'
+        : '<div class="thumb-empty">'+['전','중','후'][i]+'</div>';
+    }).join('');
+    var acts = status === '대기'
+      ? '<div class="abtn aa" data-idx="'+idx+'" data-act="approve">✓ 승인</div>'
+        + '<div class="abtn ar" data-idx="'+idx+'" data-act="reject">✕ 반려</div>'
+        + '<div class="abtn ad" data-idx="'+idx+'" data-act="detail">상세</div>'
+      : '<div class="abtn ad" data-idx="'+idx+'" data-act="detail" style="flex:3">상세 보기</div>';
+    html += '<div class="rcard">'
+      + '<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px">'
+      + '<div><div style="font-size:14px;font-weight:600">'+(r['주소']||'-')+'</div>'
+      + '<div style="font-size:11px;color:#666;margin-top:2px">'+(r['기사명']||'')+' · '+(r['고객사']||'')+' · '+(r['접수시간']||'')+'</div></div>'
+      + '<span class="badge '+bc+'">'+status+'</span></div>'
+      + '<div class="thumbs">'+photos+'</div>'
+      + '<div style="font-size:12px;color:#666;background:#F5F5F3;padding:8px 10px;border-radius:10px;margin-bottom:8px;line-height:1.5">'+(r['서비스후메모']||'-')+'</div>'
+      + '<div style="font-size:11px;color:#666;margin-bottom:8px">교체: '+(r['교체부품']||'없음')+'</div>'
+      + '<div class="acts">'+acts+'</div></div>';
+  });
+  list.innerHTML = html;
+
+  list.querySelectorAll('.abtn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var idx = parseInt(this.dataset.idx);
+      var act = this.dataset.act;
+      if (act === 'detail') showDetail(idx);
+      else changeStatus(idx, act);
+    });
+  });
+}
+
+function updateStats() {
+  document.getElementById('cnt-total').textContent = allReports.length;
+  document.getElementById('cnt-pending').textContent = allReports.filter(function(r) { return r['상태']==='대기'; }).length;
+  document.getElementById('cnt-approved').textContent = allReports.filter(function(r) { return r['상태']==='승인'; }).length;
+  document.getElementById('cnt-rejected').textContent = allReports.filter(function(r) { return r['상태']==='반려'; }).length;
+}
+
+function changeStatus(idx, action) {
+  var r = allReports[idx];
+  showToast('처리 중...');
+  fetch(GAS_URL, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({action:action, techName:r['기사명'], techPhone:r['기사전화']||'', address:r['주소'], rowIndex:r.rowIndex})
+  }).then(function() {
+    showToast(action==='approve' ? '✓ 승인 완료 · 기사님께 알림톡 발송 📱' : '반려 · 기사님께 알림톡 발송 📱');
+    setTimeout(loadReports, 1500);
+  }).catch(function() { showToast('⚠️ 처리 실패'); });
+}
+
+function showDetail(idx) {
+  var r = allReports[idx];
+  var status = r['상태']||'대기';
+  var bc = status==='대기'?'bp':status==='승인'?'ba':'br';
+  var photos = [r['사진1'],r['사진2'],r['사진3']].map(function(p, i) {
+    return '<div><div class="mphoto">'+(p?'<a href="'+p+'" target="_blank"><img src="'+p+'" alt="사진" onerror="this.parentElement.innerHTML=\'없음\'"></a>':'<span style="font-size:11px;color:#999">없음</span>')+'</div>'
+      +'<div style="font-size:10px;color:#666;text-align:center;margin-top:4px">'+['서비스 전','서비스 중','서비스 후'][i]+'</div></div>';
+  }).join('');
+
+  document.getElementById('modal-body').innerHTML =
+    '<div class="drow"><span class="dk">주소</span><span class="dv">'+(r['주소']||'-')+'</span></div>'
+    +'<div class="drow"><span class="dk">고객사</span><span class="dv">'+(r['고객사']||'-')+'</span></div>'
+    +'<div class="drow"><span class="dk">기사</span><span class="dv">'+(r['기사명']||'-')+'</span></div>'
+    +'<div class="drow"><span class="dk">접수시간</span><span class="dv">'+(r['접수시간']||'-')+'</span></div>'
+    +'<div class="drow"><span class="dk">교체부품</span><span class="dv">'+(r['교체부품']||'없음')+'</span></div>'
+    +'<div class="drow"><span class="dk">상태</span><span class="dv"><span class="badge '+bc+'">'+status+'</span></span></div>'
+    +'<div style="font-size:12px;color:#666;margin:12px 0 8px">사진 (클릭하면 크게 볼 수 있어요)</div>'
+    +'<div class="mphotos">'+photos+'</div>'
+    +'<div style="font-size:12px;color:#666;margin-bottom:6px">처리 메모</div>'
+    +'<div class="mmemo"><b>서비스 전:</b> '+(r['서비스전메모']||'-')+'<br><b>서비스 중:</b> '+(r['서비스중메모']||'-')+'<br><b>서비스 후:</b> '+(r['서비스후메모']||'-')+'</div>'
+    +(status==='대기'?'<div class="acts"><div class="abtn aa" data-idx="'+idx+'" data-act="approve" style="flex:1">✓ 승인</div><div class="abtn ar" data-idx="'+idx+'" data-act="reject" style="flex:1">✕ 반려</div></div>':'');
+
+  document.getElementById('detail-modal').classList.add('open');
+  document.querySelectorAll('#modal-body .abtn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      changeStatus(parseInt(this.dataset.idx), this.dataset.act);
+      closeModal();
+    });
+  });
+}
+
+function closeModal() { document.getElementById('detail-modal').classList.remove('open'); }
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 3000);
+}
+</script>
+</body>
+</html>
